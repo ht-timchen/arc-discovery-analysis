@@ -10,6 +10,7 @@ _SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(_SCRIPT_DIR))
 
 import paths as P
+from organisation_names import chart_organisation_name
 
 def load_fellowship_data(csv_file):
     """Load fellowship data from CSV and convert to visualization format"""
@@ -19,12 +20,9 @@ def load_fellowship_data(csv_file):
     with open(csv_file, 'r', encoding='utf-8') as f:
         reader = csv.DictReader(f)
         for row in reader:
-            uni = row['administering_organisation']
-            if not uni or uni.strip() == '':
+            uni = chart_organisation_name(row['administering_organisation'] or '')
+            if not uni:
                 continue
-                
-            # Clean university name
-            uni = uni.strip()
             
             # Get all FoR codes
             all_codes = row['for_all_codes']

@@ -1,6 +1,6 @@
 # ARC Research Hub
 
-A comprehensive analysis hub for Australian Research Council (ARC) research data, featuring interactive visualizations and rankings for Discovery Projects and Fellowship schemes (fellowships through **2026** commencement where published on the ARC Data Portal).
+A comprehensive analysis hub for Australian Research Council (ARC) research data, featuring interactive visualizations and rankings for Discovery Projects and Fellowship schemes (awards commencing through **2027** as published in the ARC Data Portal).
 
 ## 🌐 Live Demo
 
@@ -11,12 +11,12 @@ A comprehensive analysis hub for Australian Research Council (ARC) research data
 ### 🏛️ Discovery Projects Analysis
 - **Interactive stacked bar chart** showing university distribution across Fields of Research (FoR) codes
 - **Research patterns** and institutional strengths across academic disciplines
-- **Data coverage**: 2010-2026 Discovery Projects with comprehensive FoR code mapping
+- **Data coverage**: 2010-2027 Discovery Projects with comprehensive FoR code mapping
 
 ### 🏆 Fellowship Analysis  
 - **Interactive visualization** of ARC Fellowship schemes (DECRA, Future Fellowships, Laureate Fellowships)
 - **University distribution** across research areas and fellowship types
-- **Data coverage**: 2010-2026 Fellowship data with **5,382** funded fellowships (ARC Data Portal), **54** administering organisations in the viz export
+- **Data coverage**: 2010-2027 Fellowship data with **5,833** funded fellowships (ARC Data Portal)
 
 ### 👥 Chief Investigators Ranking
 - **Comprehensive rankings** and performance metrics of Chief Investigators
@@ -30,17 +30,19 @@ A comprehensive analysis hub for Australian Research Council (ARC) research data
 
 ## 📈 Data Coverage
 
-### Discovery Projects (2010-2026)
+### Discovery Projects (2010-2027)
+- **684 DP27 awards** commence in 2027
 - **2,735 FoR codes** across all research disciplines
 - **Top 5,000 Chief Investigators** with detailed project information
 - **Tiered rankings**: Top 50 (broad), Top 30 (4-digit), Top 10 (6-digit)
 - **Year-based filtering** for focused analysis
 
-### Fellowship Schemes (2010-2026)
-- **5,382 funded fellowships** in the crawl (DECRA, Future, Laureate, Industry Laureate; **2026** cohort is DECRA-only in the portal as of last refresh)
-- **54 universities** (administering organisations) in the fellowship visualization export
-- **297 FoR codes** mapped to fellowship activities
+### Fellowship Schemes (2010-2027)
+- **5,833 funded fellowships** in the crawl, including **451 DECRA awards** commencing in 2027
 - **DECRA, Future Fellowships, and Laureate Fellowships** included
+
+### Linkage Projects (2010-2027)
+- **219 LP26 awards** commence in 2027
 
 ## 🎯 How to Use
 
@@ -64,7 +66,7 @@ The workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs
 
 **One-time setup:** In the GitHub repo go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions** (not “Deploy from a branch”). If Source is still **main** `/` (root), GitHub serves `README.md` instead of the hub HTML — switch to **GitHub Actions** so the workflow output is what visitors see.
 
-The **lead citations** page loads CSVs from the same origin. Those files are copied into `site/` during the workflow **only if** the enriched inputs exist in the repository:
+The **lead citations** page uses the existing OpenAlex enrichment snapshot, which predates these three rounds. It loads CSVs from the same origin. Those files are copied into `site/` during the workflow **only if** the enriched inputs exist in the repository:
 
 - `data/discovery/arc_discovery_projects_2010_2026_with_for_lead_citations.csv`
 - `data/fellowship/arc_fellowships_lead_citations.csv`
@@ -92,6 +94,7 @@ pip install -r requirements.txt
 python scripts/static_analysis_optimized.py
 python scripts/build_yearly_funding_stats.py
 python scripts/build_university_trends_data.py
+python scripts/process_fellowship_data.py
 python scripts/sync_site_assets.py
 ```
 
@@ -149,8 +152,8 @@ python scripts/server.py
 
 ## 📊 Data Sources
 
-- **ARC Discovery Projects**: Official Australian Research Council data (2010-2026)
-- **ARC Fellowship Schemes**: DECRA, Future Fellowships, Laureate and Industry Laureate data (2010-2026; refreshed from `dataportal.arc.gov.au`)
+- **ARC Discovery Projects**: Official Australian Research Council data (2010-2027)
+- **ARC Fellowship Schemes**: DECRA, Future Fellowships, Laureate and Industry Laureate data (2010-2027; refreshed from `dataportal.arc.gov.au`)
 - **Field of Research Codes**: Australian and New Zealand Standard Research Classification (ANZSRC)
 - **University Data**: Administering organization information from ARC grants database
 - **Gender Analysis**: Experimental data with web search, AI analysis, and manual review methodology

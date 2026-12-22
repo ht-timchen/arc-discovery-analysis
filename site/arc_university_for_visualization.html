@@ -356,7 +356,7 @@
                         csvProjectData.push({
                             code: code,
                             year: yearNum,
-                            university: org || '',
+                            university: org === 'The University of Adelaide' ? 'Adelaide University' : org,
                             forCodes: primaryCodesList, // Use primary codes
                             forAllCodes: forAllCodes ? forAllCodes.split(';').map(c => c.trim()).filter(c => c) : [] // Keep all codes for reference
                         });
@@ -364,7 +364,7 @@
                     }
                 }
                 
-                console.log(`Loaded ${parsedCount} projects with full data (expected ~11059)`);
+                console.log(`Loaded ${parsedCount} Discovery Projects`);
                 console.log(`Available years: ${Array.from(years).sort().join(', ')}`);
                 
                 // Verify counts
@@ -383,6 +383,7 @@
         // Rebuild links from CSV data filtered by year
         function rebuildLinksFromCSV(minYear) {
             const links = [];
+            const universityNameMap = {};
             const universityForCounts = {}; // university -> forCode -> Set of project codes
             const universityProjectCounts = {}; // university -> Set of project codes (for overall count)
             const universityProjectByForCode = {}; // university -> Set of project codes that have 4-digit codes
@@ -412,6 +413,7 @@
                 const normalizedUni = project.university.trim().toLowerCase();
                 
                 if (!universityForCounts[normalizedUni]) {
+                    universityNameMap[normalizedUni] = project.university;
                     universityForCounts[normalizedUni] = {};
                 }
                 if (!universityProjectCounts[normalizedUni]) {
@@ -499,7 +501,6 @@
             // Store project codes per university for 2-digit code filtering
             // Use normalized university names for consistent matching
             const universityProjectsBy2Digit = {}; // normalized university -> 2digit -> Set of project codes
-            const universityNameMap = {}; // normalized name -> original name (for debugging)
             
             filteredProjects.forEach(project => {
                 if (!project.university || !project.code) return;
@@ -508,7 +509,6 @@
                 const normalizedUni = project.university.trim().toLowerCase();
                 if (!universityProjectsBy2Digit[normalizedUni]) {
                     universityProjectsBy2Digit[normalizedUni] = {};
-                    universityNameMap[normalizedUni] = project.university; // Store original for reference
                 }
                 
                 // Use the primary FoR code (from for_primary_codes column) to determine 2-digit category
@@ -575,8 +575,9 @@
                 });
             });
             
-            return { 
-                links, 
+            return {
+                links,
+                universityNameMap,
                 overallCounts,  // All projects per university
                 projectsWith4DigitCodes,  // Projects with at least one 4-digit code
                 projectsBy2DigitCode,  // Projects per 2-digit code category
@@ -702,7 +703,7 @@
             // Reset color index for consistent colors
             colorIndex = 0;
             
-            // Get links - rebuild from CSV if year filter is active OR if we need accurate counts for ranking
+            // Use the bundled links when the project CSV is unavailable.
             let linksToUse = data.links;
             let overallCountsFromCSV = null;
             let projectsWith4DigitCodes = null;
@@ -714,67 +715,29 @@
             console.log(`Selected 2-digit: ${selected2digit}, Year filter: ${minYear ? `From ${minYear}` : 'All years'}`);
             console.log(`CSV data available: ${csvProjectData.length > 0}`);
             
-            // Always build counts from CSV if available, for accurate ranking and display
-            // Year filter: rebuild links AND counts
-            // No year filter but 2-digit selected: use original links but build counts from CSV for ranking
-            if (csvProjectData.length > 0) {
-                if (minYear) {
-                    // Year filter active: rebuild everything from CSV
-                    const rebuilt = rebuildLinksFromCSV(minYear);
-                    linksToUse = rebuilt.links;
-                    overallCountsFromCSV = rebuilt.overallCounts;
-                    projectsWith4DigitCodes = rebuilt.projectsWith4DigitCodes;
-                    projectsBy2DigitCode = rebuilt.projectsBy2DigitCode;
-                    projectsBy4DigitCode = rebuilt.projectsBy4DigitCode;
-                    console.log(`Rebuilt ${linksToUse.length} links from CSV with year filter >= ${minYear}`);
-                    console.log(`Overall project counts (first 5):`, Object.entries(overallCountsFromCSV).slice(0, 5));
-                    if (projectsBy2DigitCode) {
-                        console.log(`projectsBy2DigitCode keys (first 10):`, Object.keys(projectsBy2DigitCode).slice(0, 10));
-                    }
-                } else {
-                    // No year filter: use original links but build counts from CSV for accurate ranking
-                    // Build projectsBy2DigitCode if specific 2-digit code selected
-                    if (selected2digit !== 'overall' && selected2digit !== 'all') {
-                        const rebuilt = rebuildLinksFromCSV(null); // null = no year filter
-                        projectsBy2DigitCode = rebuilt.projectsBy2DigitCode;
-                        projectsBy4DigitCode = rebuilt.projectsBy4DigitCode;
-                        // Also get overall counts for "all" view
-                        overallCountsFromCSV = rebuilt.overallCounts;
-                        projectsWith4DigitCodes = rebuilt.projectsWith4DigitCodes;
-                        console.log(`Built project counts from CSV for ranking (no year filter)`);
-                    }
-                }
-            }
-            
-            // Get universities - extract from links and normalize consistently
-            // This ensures ranking is based on filtered data when year filter is active
             const uniqueUnis = new Set();
-            const uniNameMap = {}; // normalized -> original name mapping
-            
-            // Extract universities from links and normalize
-            linksToUse.forEach(link => {
-                if (link.source) {
-                    const normalized = link.source.trim().toLowerCase();
-                    uniqueUnis.add(normalized);
-                    // Store original name if different
-                    if (!uniNameMap[normalized]) {
-                        uniNameMap[normalized] = link.source;
-                    }
-                }
-            });
-            
-            // Also include original universities if not using filtered links (for backward compatibility)
-            if (!minYear || csvProjectData.length === 0) {
+            const uniNameMap = {};
+
+            if (csvProjectData.length > 0) {
+                const rebuilt = rebuildLinksFromCSV(minYear);
+                linksToUse = rebuilt.links;
+                overallCountsFromCSV = rebuilt.overallCounts;
+                projectsWith4DigitCodes = rebuilt.projectsWith4DigitCodes;
+                projectsBy2DigitCode = rebuilt.projectsBy2DigitCode;
+                projectsBy4DigitCode = rebuilt.projectsBy4DigitCode;
+                Object.entries(rebuilt.universityNameMap).forEach(([id, name]) => {
+                    uniqueUnis.add(id);
+                    uniNameMap[id] = name;
+                });
+            } else {
                 data.nodes.filter(node => node.type === 'university').forEach(node => {
-                    const uniName = node.id || node.name;
-                    const normalized = uniName.trim().toLowerCase();
-                    uniqueUnis.add(normalized);
-                    if (!uniNameMap[normalized]) {
-                        uniNameMap[normalized] = uniName;
-                    }
+                    const name = node.id || node.name;
+                    const id = name.trim().toLowerCase();
+                    uniqueUnis.add(id);
+                    uniNameMap[id] = name;
                 });
             }
-            
+
             // Debug: Log extracted universities
             console.log(`=== DEBUG: University Extraction ===`);
             console.log(`Total unique universities: ${uniqueUnis.size}`);

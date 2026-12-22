@@ -3,7 +3,7 @@
 
 FoR codes switch from ANZSRC 2008 (divisions 01-22) to ANZSRC 2020 (divisions 30-52)
 around 2022/23. Each grant gets the set of FoR 2020 divisions its codes map to, using the
-approximate division-level crosswalk below, so a 2-digit filter spans 2010-2026.
+approximate division-level crosswalk below, so a 2-digit filter spans all years.
 This is NOT the official ABS field-level concordance.
 """
 
@@ -20,6 +20,7 @@ sys.path.insert(0, str(_SCRIPT_DIR))
 
 import paths as P  # noqa: E402
 from build_yearly_funding_stats import SCHEME_ORDER  # noqa: E402
+from organisation_names import chart_organisation_name  # noqa: E402
 
 # FoR 2008 division (or 4-digit group, checked first) -> nearest FoR 2020 division.
 FOR_2008_TO_2020: Dict[str, str] = {
@@ -62,8 +63,7 @@ FOR_2008_TO_2020: Dict[str, str] = {
 
 UNKNOWN_ORG = "(not recorded)"
 
-# Group of Eight. "Adelaide University" (UofA + UniSA merger, Go8 member from 2026) is counted as Go8;
-# the ARC portal applies that name to some 2024-26 grants.
+# Group of Eight, using chart organisation names.
 GO8 = {
     "The Australian National University",
     "The University of Melbourne",
@@ -72,7 +72,6 @@ GO8 = {
     "The University of Queensland",
     "Monash University",
     "The University of Western Australia",
-    "The University of Adelaide",
     "Adelaide University",
 }
 
@@ -129,7 +128,6 @@ ORG_STATE: Dict[str, str] = {
     "Murdoch University": "WA",
     "Edith Cowan University": "WA",
     "The University of Notre Dame Australia": "WA",
-    "The University of Adelaide": "SA",
     "Adelaide University": "SA",
     "University of South Australia": "SA",
     "Flinders University": "SA",
@@ -179,7 +177,7 @@ def build_payload() -> Dict[str, Any]:
                     year = int(row["funding_commencement_year"])
                 except ValueError:
                     continue
-                org = row["administering_organisation"].strip() or UNKNOWN_ORG
+                org = chart_organisation_name(row["administering_organisation"]) or UNKNOWN_ORG
                 if org not in org_index:
                     org_index[org] = len(orgs)
                     orgs.append(org)
